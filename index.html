@@ -455,12 +455,18 @@
         // 地理编码函数：将地址转换为经纬度
         function geocodeAddress(address) {
             return new Promise((resolve, reject) => {
+                // 添加5秒超时处理
+                const timeout = setTimeout(() => {
+                    reject(new Error('地理编码超时，请检查网络连接或API配置'));
+                }, 5000);
+                
                 geocoder.getLocation(address, function(status, result) {
+                    clearTimeout(timeout);
                     if (status === 'complete' && result.geocodes.length > 0) {
                         const location = result.geocodes[0].location;
                         resolve({lng: location.lng, lat: location.lat});
                     } else {
-                        reject(new Error('地理编码失败：' + status));
+                        reject(new Error('地理编码失败：' + status + '，错误信息：' + JSON.stringify(result)));
                     }
                 });
             });
@@ -523,10 +529,16 @@
         // 搜索公交路线
         function searchBusRoutes(origin, destination) {
             return new Promise((resolve, reject) => {
+                // 添加5秒超时处理
+                const timeout = setTimeout(() => {
+                    reject(new Error('公交路线查询超时，请检查网络连接或API配置'));
+                }, 5000);
+                
                 transfer.search([
                     origin.lng, origin.lat, // 起点坐标
                     destination.lng, destination.lat // 终点坐标
                 ], function(status, result) {
+                    clearTimeout(timeout);
                     if (status === 'complete') {
                         if (result.plans && result.plans.length > 0) {
                             currentBusPlans = result.plans;
@@ -537,7 +549,7 @@
                             reject(new Error('未找到公交方案'));
                         }
                     } else {
-                        reject(new Error('公交路线查询失败：' + status));
+                        reject(new Error('公交路线查询失败：' + status + '，错误信息：' + JSON.stringify(result)));
                     }
                 });
             });
