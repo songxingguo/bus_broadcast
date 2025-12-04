@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时公交查询系统</title>
+    <!-- 引入Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f7fa;
+            background-image: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .input-group {
+            margin-bottom: 25px;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            padding: 12px 15px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+            outline: none;
+        }
+        #result-list {
+            margin-top: 30px;
+        }
+        .bus-plan {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #ffffff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+            transition: all 0.3s ease;
+        }
+        .bus-plan:hover {
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            transform: translateY(-2px);
+        }
+        .plan-header {
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-size: 18px;
+            border-left: 4px solid #3498db;
+            padding-left: 15px;
+        }
+        .plan-detail {
+            margin-left: 15px;
+            color: #666;
+        }
+        .plan-detail > div {
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            border-left: 3px solid #7f8c8d;
+        }
+        #notification-area {
+            margin-top: 30px;
+            padding: 18px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .success {
+            background-color: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+            animation: fadeIn 0.5s ease;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border: 2px solid #ffeeba;
+            color: #856404;
+            animation: fadeIn 0.5s ease;
+        }
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        .btn-primary {
+            background-color: #3498db;
+        }
+        .btn-primary:hover {
+            background-color: #2980b9;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+        }
+        .btn-secondary {
+            background-color: #95a5a6;
+        }
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(149, 165, 166, 0.4);
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(52, 152, 219, 0.3);
+            border-radius: 50%;
+            border-top-color: #3498db;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                padding: 20px;
+            }
+            h1 {
+                font-size: 24px;
+                margin-bottom: 20px;
+            }
+            .row {
+                margin-bottom: 10px;
+            }
+            .col-md-6, .col-md-4 {
+                margin-bottom: 15px;
+            }
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+        /* 联想输入下拉框样式 */
+        .autocomplete-container {
+            position: relative;
+        }
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background-color: white;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 5px;
+        }
+        .autocomplete-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .autocomplete-item:hover {
+            background-color: #f8f9fa;
+            color: #3498db;
+        }
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+        
+        /* 移动端优化 */
+        @media (max-width: 480px) {
+            body {
+                padding: 10px 0;
+            }
+            .container {
+                margin: 5px;
+                padding: 15px;
+            }
+            h1 {
+                font-size: 22px;
+            }
+            .form-control, .form-select {
+                font-size: 14px;
+                padding: 10px;
+            }
+            .autocomplete-list {
+                max-height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚍 实时公交查询系统</h1>
+        
+        <!-- 输入区域 -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <label for="origin" class="form-label">出发地</label>
+                    <div class="autocomplete-container">
+                        <input type="text" class="form-control" id="origin" placeholder="请输入出发地">
+                        <div id="origin-list" class="autocomplete-list" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group">
+                    <label for="destination" class="form-label">目的地</label>
+                    <div class="autocomplete-container">
+                        <input type="text" class="form-control" id="destination" placeholder="请输入目的地">
+                        <div id="destination-list" class="autocomplete-list" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 播报频率设置 -->
+        <div class="row mt-3">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <label for="frequency" class="form-label">播报频率</label>
+                    <select class="form-select" id="frequency">
+                        <option value="daily">每天</option>
+                        <option value="workday">工作日</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <label for="hour" class="form-label">小时</label>
+                    <select class="form-select" id="hour">
+                        <!-- 生成0-23小时选项 -->
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <label for="minute" class="form-label">分钟</label>
+                    <select class="form-select" id="minute">
+                        <!-- 生成0-59分钟选项 -->
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 查询按钮 -->
+        <div class="row mt-4">
+            <div class="col-md-12 text-center">
+                <button id="query-btn" class="btn btn-primary btn-lg">查询公交方案</button>
+                <button id="clear-btn" class="btn btn-secondary btn-lg ms-2">清除</button>
+            </div>
+        </div>
+        
+        <!-- 结果展示区域 -->
+        <div id="result-list" class="mt-4">
+            <!-- 公交方案将在这里显示 -->
+        </div>
+        
+        <!-- 定时播报通知区域 -->
+        <div id="notification-area" style="display: none;">
+            <!-- 定时播报信息将在这里显示 -->
+        </div>
+    </div>
+    
+    <!-- 引入高德地图JavaScript API (需要配合安全密钥使用) -->
+    <!-- 方式1：在script标签中添加securityCode参数 -->
+    <!-- <script src="https://webapi.amap.com/maps?v=1.4.15&key=bd117e92f03d54126f450f1dce1bba37&securityCode=1d4e2eb003b2fc664fb4ca310cb79439&plugin=AMap.Geocoder,AMap.Transfer,AMap.PlaceSearch"></script> -->
+    
+    <!-- 方式2：使用旧版本API (v1.4.15不强制要求安全密钥) -->
+    <!-- <script src="https://webapi.amap.com/maps?v=1.4.15&key=bd117e92f03d54126f450f1dce1bba37&plugin=AMap.Geocoder,AMap.Transfer,AMap.PlaceSearch"></script> -->
+    
+    <!-- 配置安全密钥 (如果使用新版本API需要添加) -->
+    <script>
+        // 如果使用v2.0及以上版本API，需要配置安全密钥
+        window._AMapSecurityConfig = {
+            securityJsCode: '1d4e2eb003b2fc664fb4ca310cb79439'
+        };
+    </script>
+    <script
+      type="text/javascript"
+      src="https://webapi.amap.com/maps?v=2.0&key=bd117e92f03d54126f450f1dce1bba37&plugin=AMap.Geocoder,AMap.Transfer,AMap.PlaceSearch"
+    ></script>
+    <!-- 引入必要的JavaScript文件 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 全局变量
+        let geocoder;
+        let transfer;
+        let placeSearch;
+        let currentBusPlans = [];
+        let notificationTimer = null;
+        
+        // 初始化函数
+        window.onload = function() {
+            // 初始化小时和分钟选择器
+            const hourSelect = document.getElementById('hour');
+            const minuteSelect = document.getElementById('minute');
+            
+            // 生成小时选项 (0-23)
+            for (let i = 0; i < 24; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i.toString().padStart(2, '0');
+                hourSelect.appendChild(option);
+            }
+            
+            // 生成分钟选项 (0-59)
+            for (let i = 0; i < 60; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i.toString().padStart(2, '0');
+                minuteSelect.appendChild(option);
+            }
+            
+            // 默认选择早上9点
+            hourSelect.value = 9;
+            minuteSelect.value = 0;
+            
+            // 初始化高德地图服务
+            initAMapServices();
+            
+            // 绑定查询按钮事件
+            document.getElementById('query-btn').addEventListener('click', handleQuery);
+            
+            // 初始化联想输入功能
+            initAutocomplete();
+        };
+        
+        // 初始化高德地图服务
+        function initAMapServices() {
+            // 初始化地理编码器
+            geocoder = new AMap.Geocoder({
+                city: '全国', // 城市设为全国
+                radius: 1000 // 范围，默认：500
+            });
+            
+            // 初始化公交换乘服务
+            transfer = new AMap.Transfer({
+                city: '全国',
+                policy: AMap.TransferPolicy.LEAST_TIME // 最快路线
+            });
+            
+            // 初始化POI搜索服务（用于联想输入）
+            placeSearch = new AMap.PlaceSearch({
+                city: '全国', // 城市设为全国
+                pageSize: 10, // 每页结果数
+                pageIndex: 1 // 当前页码
+            });
+        }
+
+        // 初始化联想输入功能
+        function initAutocomplete() {
+            // 为输入框添加联想输入功能
+            const inputs = [
+                { input: document.getElementById('origin'), list: document.getElementById('origin-list') },
+                { input: document.getElementById('destination'), list: document.getElementById('destination-list') }
+            ];
+
+            inputs.forEach(({ input, list }) => {
+                let timer = null;
+
+                // 输入事件处理
+                input.addEventListener('input', () => {
+                    const keyword = input.value.trim();
+                    if (!keyword) {
+                        list.style.display = 'none';
+                        return;
+                    }
+
+                    // 防抖处理
+                    clearTimeout(timer);
+                    timer = setTimeout(() => {
+                        placeSearch.search(keyword, (status, result) => {
+                            if (status === 'complete' && result.poiList) {
+                                displayAutocompleteResults(result.poiList.pois, list, input);
+                            }
+                        });
+                    }, 300);
+                });
+
+                // 点击外部关闭联想列表
+                document.addEventListener('click', (e) => {
+                    if (!input.contains(e.target) && !list.contains(e.target)) {
+                        list.style.display = 'none';
+                    }
+                });
+            });
+        }
+
+        // 显示联想输入结果
+        function displayAutocompleteResults(results, listElement, inputElement) {
+            if (!results || results.length === 0) {
+                listElement.style.display = 'none';
+                return;
+            }
+
+            // 清空现有结果
+            listElement.innerHTML = '';
+
+            // 添加新结果
+            results.forEach(poi => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.innerHTML = `
+                    <div class="fw-bold">${poi.name}</div>
+                    <div class="text-sm text-muted">${poi.address}</div>
+                `;
+                
+                // 点击选择结果
+                item.addEventListener('click', () => {
+                    inputElement.value = poi.name;
+                    listElement.style.display = 'none';
+                });
+                
+                listElement.appendChild(item);
+            });
+
+            // 显示结果列表
+            listElement.style.display = 'block';
+        }
+        
+        // 地理编码函数：将地址转换为经纬度
+        function geocodeAddress(address) {
+            return new Promise((resolve, reject) => {
+                geocoder.getLocation(address, function(status, result) {
+                    if (status === 'complete' && result.geocodes.length > 0) {
+                        const location = result.geocodes[0].location;
+                        resolve({lng: location.lng, lat: location.lat});
+                    } else {
+                        reject(new Error('地理编码失败：' + status));
+                    }
+                });
+            });
+        }
+        
+        // 查询按钮点击事件处理
+        async function handleQuery() {
+            const origin = document.getElementById('origin').value.trim();
+            const destination = document.getElementById('destination').value.trim();
+            const queryBtn = document.getElementById('query-btn');
+            
+            if (!origin || !destination) {
+                showNotification('请输入出发地和目的地', 'warning');
+                return;
+            }
+            
+            try {
+                // 显示加载状态
+                const originalBtnText = queryBtn.innerHTML;
+                queryBtn.innerHTML = '<span class="loading"></span>查询中...';
+                queryBtn.disabled = true;
+                
+                // 显示加载通知
+                showNotification('正在查询公交方案...', 'warning');
+                
+                // 地理编码转换
+                const originLocation = await geocodeAddress(origin);
+                const destinationLocation = await geocodeAddress(destination);
+                
+                // 查询公交方案
+                await searchBusRoutes(originLocation, destinationLocation);
+                
+                // 设置定时播报
+                setupNotification();
+                
+            } catch (error) {
+                showNotification('查询失败：' + error.message, 'warning');
+            } finally {
+                // 恢复按钮状态
+                const queryBtn = document.getElementById('query-btn');
+                queryBtn.innerHTML = '查询公交方案';
+                queryBtn.disabled = false;
+            }
+        }
+        
+        // 清除按钮事件
+        document.getElementById('clear-btn').addEventListener('click', function() {
+            document.getElementById('origin').value = '';
+            document.getElementById('destination').value = '';
+            document.getElementById('result-list').innerHTML = '';
+            document.getElementById('notification-area').style.display = 'none';
+            
+            // 清除定时播报
+            if (notificationTimer) {
+                clearInterval(notificationTimer);
+                notificationTimer = null;
+            }
+        });
+        
+        // 搜索公交路线
+        function searchBusRoutes(origin, destination) {
+            return new Promise((resolve, reject) => {
+                transfer.search([
+                    origin.lng, origin.lat, // 起点坐标
+                    destination.lng, destination.lat // 终点坐标
+                ], function(status, result) {
+                    if (status === 'complete') {
+                        if (result.plans && result.plans.length > 0) {
+                            currentBusPlans = result.plans;
+                            displayBusPlans(result.plans);
+                            resolve(result.plans);
+                        } else {
+                            showNotification('未找到公交方案', 'warning');
+                            reject(new Error('未找到公交方案'));
+                        }
+                    } else {
+                        reject(new Error('公交路线查询失败：' + status));
+                    }
+                });
+            });
+        }
+        
+        // 显示公交方案
+        function displayBusPlans(plans) {
+            const resultList = document.getElementById('result-list');
+            resultList.innerHTML = '';
+            
+            plans.forEach((plan, index) => {
+                const planDiv = document.createElement('div');
+                planDiv.className = 'bus-plan';
+                
+                // 方案标题
+                const header = document.createElement('div');
+                header.className = 'plan-header';
+                header.innerHTML = `方案 ${index + 1}：${plan.transit_mode === 'SUBWAY' ? '地铁' : '公交'}，耗时 ${plan.duration} 分钟，步行 ${plan.walking_distance} 米`;
+                planDiv.appendChild(header);
+                
+                // 方案详情
+                const detail = document.createElement('div');
+                detail.className = 'plan-detail';
+                
+                // 遍历每一段路线
+                plan.segments.forEach((segment, segIndex) => {
+                    const segDiv = document.createElement('div');
+                    segDiv.style.marginBottom = '5px';
+                    
+                    if (segment.bus) {
+                        // 公交段
+                        const busInfo = segment.bus.buses[0];
+                        segDiv.innerHTML = `${segIndex + 1}. 乘坐 ${busInfo.busline_name} (${busInfo.start_stop} → ${busInfo.end_stop})，乘坐 ${segment.bus.pass_num} 站`;
+                    } else if (segment.subway) {
+                        // 地铁段
+                        const subwayInfo = segment.subway.lines[0];
+                        segDiv.innerHTML = `${segIndex + 1}. 乘坐地铁 ${subwayInfo.name} (${segment.subway.getIn.stop_name} → ${segment.subway.getOff.stop_name})，乘坐 ${segment.subway.pass_num} 站`;
+                    } else if (segment.walk) {
+                        // 步行段
+                        segDiv.innerHTML = `${segIndex + 1}. 步行 ${segment.walk.distance} 米`;
+                    }
+                    
+                    detail.appendChild(segDiv);
+                });
+                
+                planDiv.appendChild(detail);
+                resultList.appendChild(planDiv);
+            });
+            
+            showNotification(`找到 ${plans.length} 个公交方案`, 'success');
+        }
+        
+        // 设置定时播报
+        function setupNotification() {
+            // 清除之前的定时器
+            if (notificationTimer) {
+                clearInterval(notificationTimer);
+                notificationTimer = null;
+            }
+            
+            // 每1分钟检查一次是否需要播报
+            notificationTimer = setInterval(() => {
+                checkAndNotify();
+            }, 60000); // 60秒
+            
+            showNotification('定时播报已设置，将在指定时间提醒公交到站信息', 'success');
+        }
+        
+        // 检查并执行播报
+        function checkAndNotify() {
+            const now = new Date();
+            const hour = parseInt(document.getElementById('hour').value);
+            const minute = parseInt(document.getElementById('minute').value);
+            const frequency = document.getElementById('frequency').value;
+            
+            // 检查时间是否匹配
+            if (now.getHours() === hour && now.getMinutes() === minute) {
+                // 检查是否需要播报（工作日或每天）
+                if (frequency === 'daily' || (frequency === 'workday' && now.getDay() >= 1 && now.getDay() <= 5)) {
+                    // 获取最快的公交方案
+                    const fastestPlan = getFastestBusPlan();
+                    if (fastestPlan) {
+                        notifyBusArrival(fastestPlan);
+                    }
+                }
+            }
+        }
+        
+        // 获取最快的公交方案
+        function getFastestBusPlan() {
+            if (currentBusPlans.length === 0) {
+                return null;
+            }
+            
+            // 按耗时排序，返回最快的方案
+            return currentBusPlans.sort((a, b) => parseInt(a.duration) - parseInt(b.duration))[0];
+        }
+        
+        // 通知公交到站信息
+        async function notifyBusArrival(plan) {
+            try {
+                // 这里可以扩展为调用实时公交到站API
+                // 由于需要额外的API配置，先模拟实时到站信息
+                const busSegment = plan.segments.find(seg => seg.bus);
+                
+                if (busSegment && busSegment.bus) {
+                    const busInfo = busSegment.bus.buses[0];
+                    const arrivalInfo = await getRealTimeArrivalInfo(busInfo.busline_name, busInfo.start_stop);
+                    
+                    // 显示通知
+                    const message = `【实时公交提醒】最快方案：${busInfo.busline_name}，距离起点站约 ${arrivalInfo.distance} 米，预计 ${arrivalInfo.time} 分钟后到达`;
+                    showNotification(message, 'success');
+                    
+                    // 语音播报（如果浏览器支持）
+                    if ('speechSynthesis' in window) {
+                        speak(message);
+                    }
+                }
+            } catch (error) {
+                console.error('获取到站信息失败:', error);
+            }
+        }
+        
+        // 获取实时到站信息（模拟API调用）
+        function getRealTimeArrivalInfo(busLineName, startStop) {
+            // 模拟API调用延迟
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    // 生成随机的到站信息
+                    const randomDistance = Math.floor(Math.random() * 1000) + 500;
+                    const randomTime = Math.floor(randomDistance / 100) + 1;
+                    
+                    resolve({ distance: randomDistance, time: randomTime });
+                }, 1000);
+            });
+        }
+        
+        // 语音播报功能
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-CN';
+            utterance.rate = 1;
+            utterance.volume = 1;
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        // 显示通知
+        function showNotification(message, type = 'success') {
+            const notificationArea = document.getElementById('notification-area');
+            notificationArea.innerHTML = message;
+            notificationArea.className = type;
+            notificationArea.style.display = 'block';
+            
+            // 30秒后自动隐藏通知
+            setTimeout(() => {
+                notificationArea.style.display = 'none';
+            }, 30000);
+        }
+    </script>
+</body>
+</html>
